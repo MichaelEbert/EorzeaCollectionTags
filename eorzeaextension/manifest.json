@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Eorzea Collection Tags",
+  "version": "0.7",
+
+  "description": "Additional item filtering for eorzeacollection items",
+  "options_ui": {
+	  "page": "options.html"
+  },
+  "icons":{
+	  "32": "ect.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "eorzeatags@azuriteforest.net",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": [
+	"storage"
+	],
+
+  "content_scripts": [
+    {
+      "matches": ["*://ffxiv.eorzeacollection.com/gearsets*"],
+      "js": ["ext.js"]
+    }
+  ]
+}
