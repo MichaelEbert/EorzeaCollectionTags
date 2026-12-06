@@ -1,4 +1,4 @@
 ﻿namespace EorzeaTags
 {
-    public record Tag(string name, string desc);
+    public record Tag(int id, string name, string desc, int category);
 }

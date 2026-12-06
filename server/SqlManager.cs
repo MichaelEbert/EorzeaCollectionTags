@@ -18,7 +18,7 @@ namespace EorzeaTags
     public class SqlManager: IDisposable {
 
 
-        private const string selectAllTagsString = "SELECT `name`, `desc` FROM tags";
+        private const string selectAllTagsString = "SELECT `id`, `name`, `desc`, `category` FROM tags";
 
         private const string itemTagSelect = @"SELECT g.gearset, g.slot, t.name as tag FROM gearTags AS gt
             INNER JOIN tags AS t ON gt.tag = t.id
@@ -169,7 +169,7 @@ namespace EorzeaTags
 
         public int? SelectItem(string gearset, string slot)
         {
-            var cmd = new MySqlCommand(selectTagIdString, conn);
+            var cmd = new MySqlCommand(selectItemString, conn);
             cmd.Parameters.Add(param("?1", DbType.String));
             cmd.Parameters.Add(param("?2", DbType.String));
             cmd.Parameters["?1"].Value = gearset;
@@ -292,7 +292,7 @@ namespace EorzeaTags
             {
                 while(reader.Read())
                 {
-                    tags.Add(new Tag(reader[0] as string, reader[1] as string));
+                    tags.Add(new Tag(reader.GetInt32(0), reader[1] as string, reader[2] as string, reader.GetInt32(3)));
                 }
             }
             return tags;

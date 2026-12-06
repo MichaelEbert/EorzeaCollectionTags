@@ -1,12 +1,12 @@
 
 CREATE DATABASE eorzeatags;
 USE eorzeatags;
--- these have not been vetted for accuracy. they are only what I remeber writing a week
--- ago when I created the tables.
+
 CREATE TABLE tags(
-	"id" int PRIMARY KEY AUTO_INCREMENT,
-	"name" NVARCHAR(128) NOT NULL UNIQUE,
-	"desc" NVARCHAR(512) NOT NULL
+	`id` int PRIMARY KEY AUTO_INCREMENT,
+	`name` NVARCHAR(128) NOT NULL UNIQUE,
+	`desc` NVARCHAR(512) NOT NULL,
+	`category` int NOT NULL -- tags in same category are grouped together with OR during searches.
 );
 
 -- could probably use a foreign key...

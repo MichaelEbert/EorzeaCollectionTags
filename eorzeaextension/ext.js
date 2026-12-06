@@ -15,7 +15,11 @@ function GearItemTags(gearset, slot, tagList)
 	this.tags = tagList.split(",");
 }
 
-let maybeSlot = (new URL(document.URL)).searchParams.get("piece");
+let url = new URL(document.URL);
+let maybeSlot = url.searchParams.get("piece");
+// tags to search are "everything" by default. dont set history entry cause dont need to write to actual url until something changes.
+url.searchParams.set("tags", url.searchParams.get("tags") ?? 0b1111111111111111);
+document.tags = {};
 
 function getSlot(collectionNode)
 {
@@ -56,6 +60,8 @@ async function assignItemTags(items)
 
 function createTagFilter()
 {
+	//default filter is all on
+	const filters = url.searchParams.get("tags");
 	const sidebar = document.getElementsByTagName("aside")[0];
 	//try to clone the "content type" node
 	let tagFilter = document.createElement("details");
@@ -65,32 +71,37 @@ function createTagFilter()
 	tagName.className = "has-text-text";
 	tagFilter.appendChild(tagName);
 	
-	for(const tag of document.tagList)
+	document.tags.byCategory.forEach(cat=>
 	{
-		let opt = document.createElement("label");
-		opt.style.display="block";
-		let chck = document.createElement("input");
-		chck.classList.add("x-itemTagCheck");
-		chck.type="checkbox";
-		chck.autocomplete="on";
-		chck.value=tag.name;
-		chck.checked = true;
-		chck.onchange = filterToSelected;
-		
-		opt.appendChild(chck);
-		let lbl = document.createElement("span");
-		lbl.innerText = tag.name;
-		lbl.title = tag.desc;
-		opt.append(lbl);
-		
-		tagFilter.appendChild(opt);
-	}
+		let subdiv = document.createElement("div");
+		subdiv.style.margin = "0.5em"
+		for(const tag of cat)
+		{
+			let opt = document.createElement("label");
+			opt.style.display="block";
+			let chck = document.createElement("input");
+			chck.classList.add("x-itemTagCheck");
+			chck.type="checkbox";
+			chck.autocomplete="on";
+			chck.value=tag.name;
+			chck.checked = (tag.id & filters) != 0;
+			chck.onchange = filterToSelected;
+			
+			opt.appendChild(chck);
+			let lbl = document.createElement("span");
+			lbl.innerText = tag.name;
+			lbl.title = tag.desc;
+			opt.append(lbl);
+			
+			subdiv.appendChild(opt);
+		}
+		tagFilter.appendChild(subdiv);
+	});
 	
 	sidebar.querySelector("div.mt-4").before(tagFilter);
 }
 
 let pageItems = null;
-document.tagList = null;
 //placeholder so you can replace items
 const jail = document.createDocumentFragment();
 let nextid = 1;
@@ -102,59 +113,75 @@ function makePlaceholder(id)
 	return p;
 }
 
-function removeByTag(tag)
+function filterToSelected(ev)
 {
-	for(let item of pageItems)
+	//becaues this is client side, dont reload page just edit current url
+	let filter = url.searchParams.get("tags");
+	if(ev != undefined)
 	{
-		// to delete, delete the parent.
-		
-		if(item.tags?.includes(tag))
+		tagObject = document.tags.asList.find(x=>x.name == ev.target.value);
+		if(!ev.target.checked)
 		{
-			let removalNode = item.node.parentElement;
-			if(removalNode.id == null || removalNode.id == "")
-			{
-				removalNode.id = "AUTO-"+nextid;
-				nextid++;
-			}
-			let placeholderId = removalNode.id+"-placeholder";
-			let placeholder = jail.getElementById(placeholderId) ?? makePlaceholder(placeholderId);
-			removalNode.after(placeholder);
-			jail.appendChild(removalNode);
+			filter &= ~tagObject.id
+		}
+		else{
+			filter |= tagObject.id
 		}
 	}
-}
-
-function addByTag(tag)
-{
-	for(let item of pageItems)
-	{
-		if(item.tags?.includes(tag))
+	
+	//OR together filters in same category.
+	// need successive filters. unfortunately.
+	let passItems = pageItems;
+	let failItems = [];
+	document.tags.byCategory.forEach(cat=>{
+		let allowedTags = cat.filter(t=>(t.id & filter)).map(t=>t.name);
+		let newPassItems = [];
+		// only filter if at least 1 category is unselected
+		if(allowedTags.length != cat.length)
 		{
-			let removalNode = item.node.parentElement;
-			if(removalNode.id == null || removalNode.id == "")
+			//keep item if it matches any tag in allowedTags.
+			for(let item of passItems)
 			{
-				removalNode.id = "AUTO-"+nextid;
-				nextid++;
+				if(item.tags?.some(t=>allowedTags.includes(t)))
+				{
+					newPassItems.push(item);
+				}
+				else{
+					failItems.push(item);
+				}
 			}
-			let placeholderId = removalNode.id+"-placeholder";
-			let placeholder = document.getElementById(placeholderId);
-			if(placeholder != null){
-				placeholder.after(removalNode);
-				jail.appendChild(placeholder);
-			}
+			// if we filtered, update next starting items to the passed list.
+			passItems = newPassItems;
+		}
+	});
+	
+	//finally, add all succeeded items and remove all failed items
+	for(let item of passItems)
+	{		
+		let removalNode = item.node.parentElement;
+		let placeholderId = removalNode.id+"-placeholder";
+		let placeholder = document.getElementById(placeholderId);
+		if(placeholder != null){
+			placeholder.after(removalNode);
+			jail.appendChild(placeholder);
 		}
 	}
-}
-
-function filterToSelected(el)
-{
-	if(!el.target.checked)
-	{
-		removeByTag(el.target.value);
+	// to delete, delete the parent.
+	for(let item of failItems)
+	{		
+		let removalNode = item.node.parentElement;
+		if(removalNode.id == null || removalNode.id == "")
+		{
+			removalNode.id = "AUTO-"+nextid;
+			nextid++;
+		}
+		let placeholderId = removalNode.id+"-placeholder";
+		let placeholder = jail.getElementById(placeholderId) ?? makePlaceholder(placeholderId);
+		removalNode.after(placeholder);
+		jail.appendChild(removalNode);
 	}
-	else{
-		addByTag(el.target.value);
-	}
+	//update url if search successful
+	updateFilterUrl(filter);
 }
 
 async function setupFilteringForPage()
@@ -170,6 +197,20 @@ async function setupFilteringForPage()
 	await assignItemTags(pageItems);
 	createTagFilter();
 }
+
+function updateFilterUrl(newFilter)
+{
+	//update all links on page.
+	url.searchParams.set("tags", newFilter);
+	window.history.replaceState(null, null, url);
+	
+	document.querySelectorAll("a.pagination-link").forEach(a=>{
+		let u = new URL(a.href);
+		u.searchParams.set("tags", newFilter);
+		a.href = u;
+	});
+}
+
 // ==========Networking=============
 const tagUrlList = "https://primalfc.org/eorzea/tags";
 const itemUrlList = "https://primalfc.org/eorzea/bulk";
@@ -189,8 +230,17 @@ async function getTagsForItems(items)
 async function loadTagList()
 {
 	let resp = await fetch(tagUrlList);
-	const asJson = await resp.json();
-	document.tagList = asJson;
+	let asJson = await resp.json();
+	for(let tag of asJson)
+	{
+		//replace linear id with flags
+		tag.id = 1<<(tag.id - 1);
+	}
+	document.tags.asList = asJson;
+	
+	let categories = [];
+	asJson.forEach(x=>categories[x.category] = (categories[x.category] ?? []).concat([x]));
+	document.tags.byCategory = categories;
 }
 
 async function sendTagUpdate()
@@ -262,7 +312,7 @@ function createPopover()
 	popover.innerText = "Tags";
 	popover.appendChild(itemTitle);
 
-	for(const tag of document.tagList)
+	for(const tag of document.tags.asList)
 	{
 		let opt = document.createElement("label");
 		opt.style.display="block";
@@ -334,8 +384,8 @@ function createTagAssigner(collectionNode, parsedItem)
 
 let apiKey = "";
 
-let u = new URL(document.URL);
-if(u.pathname == "/gearsets" && u.searchParams.get("piece") != null)
+
+if(url.pathname == "/gearsets" && url.searchParams.get("piece") != null)
 {
 	loadTagList().then(async ()=>{
 		res = await browser.storage.sync.get('apiKey');
