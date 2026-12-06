@@ -23,16 +23,17 @@ namespace EorzeaTags
         private const string itemTagSelect = @"SELECT g.gearset, g.slot, t.name as tag FROM gearTags AS gt
             INNER JOIN tags AS t ON gt.tag = t.id
             INNER JOIN gear AS g on gt.gearId = g.id
-            WHERE g.gearset = ?1 AND g.slot = ?2;";
+            WHERE g.gearset = ?1 AND g.slot = ?2
+            AND gt.weight > 0.5;";
 
         private const string selectTagIdString = "SELECT id FROM tags WHERE name = ?1";
 
-        private const string selectItemString = "SELECT id FROM gear WHERE gearset = ?1 AND g.slot = ?2";
-        private const string addItemTagString = "INSERT INTO gearTags SELECT g.id, t.id, 1.0 FROM gear AS g CROSS JOIN tags AS t WHERE g.gearset = ?1 AND g.slot = ?2 AND t.name = ?3";
-        private const string removeItemTagString = "DELETE FROM gearTags WHERE gearId = ?1 AND tag = ?2";
+        private const string selectItemString = "SELECT id FROM gear WHERE gearset = ?1 AND slot = ?2";
+        private const string addItemTagString = "INSERT INTO gearTags SELECT g.id, t.id, 1.0, ?4 FROM gear AS g CROSS JOIN tags AS t WHERE g.gearset = ?1 AND g.slot = ?2 AND t.name = ?3";
+        private const string removeItemTagString = "UPDATE gearTags SET weight = 0.0, updatedBy = ?3 WHERE gearId = ?1 AND tag = ?2";
         private const string insertItemString = "INSERT INTO gear (gearset, slot) VALUES(?1,?2);";
 
-        private const string addUserString = "INSERT INTO users VALUES ?1;";
+        private const string addUserString = "INSERT INTO users (apiKey) VALUES ?1;";
         private const string selectUserString = "SELECT id FROM users WHERE apiKey = ?1;";
         private const string saveMergeString = "MERGE INTO saves with(HOLDLOCK) USING (VALUES(@col1, @col2, @accesstime)) AS source(url, savedata, accessed) ON saves.url = @col1 " +
             " WHEN MATCHED THEN UPDATE SET saveData = source.saveData, accessed = source.accessed" +
@@ -213,7 +214,7 @@ namespace EorzeaTags
             return null;
         }
 
-        public bool AddItemTag(string set, string slot, string tag)
+        public bool AddItemTag(string set, string slot, string tag, int user)
         {
             int? maybeTagId = SelectSingleTag(tag);
             if(maybeTagId == null)
@@ -225,9 +226,11 @@ namespace EorzeaTags
             cmd.Parameters.Add(param("?1", DbType.String));
             cmd.Parameters.Add(param("?2", DbType.String));
             cmd.Parameters.Add(param("?3", DbType.String));
+            cmd.Parameters.Add(param("?4", DbType.Int32));
             cmd.Parameters["?1"].Value = set;
             cmd.Parameters["?2"].Value = slot;
             cmd.Parameters["?3"].Value = tag;
+            cmd.Parameters["?4"].Value = user;
             using (MySqlDataReader reader = cmd.ExecuteReader())
             {
                 reader.Close();
@@ -235,7 +238,7 @@ namespace EorzeaTags
             }
         }
 
-        public bool RemoveItemTag(string set, string slot, string tag)
+        public bool RemoveItemTag(string set, string slot, string tag, int user)
         {
             int? maybeTagId = SelectSingleTag(tag);
             if (maybeTagId == null)
@@ -251,8 +254,10 @@ namespace EorzeaTags
             var cmd = new MySqlCommand(removeItemTagString, conn);
             cmd.Parameters.Add(param("?1", DbType.Int32));
             cmd.Parameters.Add(param("?2", DbType.Int32));
+            cmd.Parameters.Add(param("?3", DbType.Int32));
             cmd.Parameters["?1"].Value = maybeItemId;
             cmd.Parameters["?2"].Value = maybeTagId;
+            cmd.Parameters["?3"].Value = user;
             using (MySqlDataReader reader = cmd.ExecuteReader())
             {
                 reader.Close();

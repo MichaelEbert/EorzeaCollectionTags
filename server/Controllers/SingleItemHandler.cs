@@ -1,11 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using System;
-using System.Buffers.Text;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Net;
 
 namespace EorzeaTags
 {
@@ -34,7 +29,8 @@ namespace EorzeaTags
             byte[] apiKey = Convert.FromBase64String(tagReq.magic);
             using (SqlManager sql = new SqlManager())
             {
-                if(sql.SelectUser(apiKey) == null)
+                int? maybeUser = sql.SelectUser(apiKey);
+                if (maybeUser == null)
                 {
                     return Unauthorized();
                 }
@@ -49,11 +45,11 @@ namespace EorzeaTags
                 {
                     foreach (string tag in tagReq.add)
                     {
-                        result |= sql.AddItemTag(set, slot, tag);
+                        result |= sql.AddItemTag(set, slot, tag, maybeUser.Value);
                     }
                     foreach(string tag in tagReq.remove)
                     {
-                        result |= sql.RemoveItemTag(set, slot, tag);
+                        result |= sql.RemoveItemTag(set, slot, tag, maybeUser.Value);
                     }
                 }
                 else
@@ -79,8 +75,9 @@ namespace EorzeaTags
 
             byte[] apiKey = Convert.FromBase64String(tag.magic);
             using (SqlManager sql = new SqlManager())
-                {
-                if (sql.SelectUser(apiKey) == null)
+            {
+                int? maybeUser = sql.SelectUser(apiKey);
+                if (maybeUser == null)
                 {
                     return Unauthorized();
                 }
@@ -92,7 +89,7 @@ namespace EorzeaTags
                     
                     if(result)
                     {
-                        result = sql.AddItemTag(set, slot, tag.tag);
+                        result = sql.AddItemTag(set, slot, tag.tag, maybeUser.Value);
                     }
                     else
                     {
@@ -117,12 +114,13 @@ namespace EorzeaTags
 
             byte[] apiKey = Convert.FromBase64String(tag.magic);
             using (SqlManager sql = new SqlManager())
-                {
-                if (sql.SelectUser(apiKey) == null)
+            {
+                int? maybeUser = sql.SelectUser(apiKey);
+                if (maybeUser == null)
                 {
                     return Unauthorized();
                 }
-                bool result = sql.RemoveItemTag(set, slot, tag.tag);
+                bool result = sql.RemoveItemTag(set, slot, tag.tag, maybeUser.Value);
 
                     if (result)
                     {

@@ -312,26 +312,32 @@ function createPopover()
 	popover.innerText = "Tags";
 	popover.appendChild(itemTitle);
 
-	for(const tag of document.tags.asList)
+	document.tags.byCategory.forEach(cat=>
 	{
-		let opt = document.createElement("label");
-		opt.style.display="block";
-		let chck = document.createElement("input");
-		chck.classList.add("x-itemTagCheck");
-		chck.type="checkbox";
-		chck.autocomplete="on";
-		chck.value=tag.name;
-		chck.id="popover-"+tag.name;
-		popoverState.checks.push(chck);
-		
-		opt.appendChild(chck);
-		let lbl = document.createElement("span");
-		lbl.innerText = tag.name;
-		lbl.title = tag.desc;
-		opt.append(lbl);
-		
-		popover.appendChild(opt);
-	}
+		let subdiv = document.createElement("div");
+		subdiv.style.margin = "0.5em"
+		for(const tag of cat)
+		{
+			let opt = document.createElement("label");
+			opt.style.display="block";
+			let chck = document.createElement("input");
+			chck.classList.add("x-itemTagCheck");
+			chck.type="checkbox";
+			chck.autocomplete="on";
+			chck.value=tag.name;
+			chck.id="popover-"+tag.name;
+			popoverState.checks.push(chck);
+			
+			opt.appendChild(chck);
+			let lbl = document.createElement("span");
+			lbl.innerText = tag.name;
+			lbl.title = tag.desc;
+			opt.append(lbl);
+			
+			subdiv.appendChild(opt);
+		}
+		popover.appendChild(subdiv);
+	});
 
 	let submitBtn = document.createElement("button");
 	submitBtn.innerText = "submit";
@@ -393,5 +399,6 @@ if(url.pathname == "/gearsets" && url.searchParams.get("piece") != null)
 		window.apiKey = ()=>{return apiKey};
 		createPopover();
 		await setupFilteringForPage();
+		filterToSelected();
 	});
 }

@@ -20,13 +20,16 @@ CREATE TABLE gearTags(
 	gearId int NOT NULL,
 	tag int NOT NULL,
 	weight float NOT NULL,
+	updatedBy int NOT NULL,
 	PRIMARY KEY (gearId, tag),
 	FOREIGN KEY (gearId) REFERENCES gear(id),
-	FOREIGN KEY (tag) REFERENCES tags(id)
+	FOREIGN KEY (tag) REFERENCES tags(id),
+	FOREIGN KEY (updatedBy) REFERENCES users(id)
 );
 
 CREATE TABLE users(
 	id int PRIMARY KEY AUTO_INCREMENT,
+	name NVARCHAR(32) NULL,
 	apiKey binary(32) NOT NULL
 );
 

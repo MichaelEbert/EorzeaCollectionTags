@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Eorzea Collection Tags",
-  "version": "0.7",
+  "version": "0.8",
 
   "description": "Additional item filtering for eorzeacollection items",
   "options_ui": {
