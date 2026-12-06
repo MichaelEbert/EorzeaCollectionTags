@@ -17,8 +17,12 @@ function GearItemTags(gearset, slot, tagList)
 
 let url = new URL(document.URL);
 let maybeSlot = url.searchParams.get("piece");
-// tags to search are "everything" by default. dont set history entry cause dont need to write to actual url until something changes.
-url.searchParams.set("tags", url.searchParams.get("tags") ?? 0b1111111111111111);
+// tags to search are "everything" by default.
+// cant change page address but we can smuggle stuff in history?
+if(window.sessionStorage.getItem("tags") == null)
+{
+	window.sessionStorage.setItem("tags",0b1111111111111111);
+}
 document.tags = {};
 
 function getSlot(collectionNode)
@@ -61,7 +65,7 @@ async function assignItemTags(items)
 function createTagFilter()
 {
 	//default filter is all on
-	const filters = url.searchParams.get("tags");
+	const filters = parseInt(window.sessionStorage.getItem("tags"));
 	const sidebar = document.getElementsByTagName("aside")[0];
 	//try to clone the "content type" node
 	let tagFilter = document.createElement("details");
@@ -115,8 +119,7 @@ function makePlaceholder(id)
 
 function filterToSelected(ev)
 {
-	//becaues this is client side, dont reload page just edit current url
-	let filter = url.searchParams.get("tags");
+	let filter = parseInt(window.sessionStorage.getItem("tags"));
 	if(ev != undefined)
 	{
 		tagObject = document.tags.asList.find(x=>x.name == ev.target.value);
@@ -201,14 +204,7 @@ async function setupFilteringForPage()
 function updateFilterUrl(newFilter)
 {
 	//update all links on page.
-	url.searchParams.set("tags", newFilter);
-	window.history.replaceState(null, null, url);
-	
-	document.querySelectorAll("a.pagination-link").forEach(a=>{
-		let u = new URL(a.href);
-		u.searchParams.set("tags", newFilter);
-		a.href = u;
-	});
+	window.sessionStorage.setItem("tags", newFilter);
 }
 
 // ==========Networking=============
