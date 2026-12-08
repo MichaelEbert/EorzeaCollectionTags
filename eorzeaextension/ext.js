@@ -1,15 +1,13 @@
 
 //filter specific element: hard because we dont know what piece. 
 
-function GearItem(gearset, slot, node = null)
-{
+function GearItem(gearset, slot, node = null){
 	this.node = node;
 	this.set = gearset;
 	this.slot = slot;
 }
 
-function GearItemTags(gearset, slot, tagList)
-{
+function GearItemTags(gearset, slot, tagList){
 	this.set = gearset;
 	this.slot = slot;
 	this.tags = tagList.split(",");
@@ -19,51 +17,44 @@ let url = new URL(document.URL);
 let maybeSlot = url.searchParams.get("piece");
 // tags to search are "everything" by default.
 // cant change page address but we can smuggle stuff in history?
-if(window.sessionStorage.getItem("tags") == null)
-{
+if(window.sessionStorage.getItem("tags") == null){
 	window.sessionStorage.setItem("tags",0b1111111111111111);
 }
 document.tags = {};
 
-function getSlot(collectionNode)
-{
+function getSlot(collectionNode){
 	//TODO parse per-item if page is not filtered by slot
 	return maybeSlot;
 }
 
 // ========Filtering=========
 
-function tryParseItem(collectionNode)
-{
+function tryParseItem(collectionNode){
 	try{
 		//if we fail just skip filtering it
 		const gearsetLink = collectionNode.querySelector("a.collection-image").href;
 		let parts = gearsetLink.split('/');
 		return new GearItem(parts[parts.length-1], getSlot(collectionNode), collectionNode);
 	}
-	catch (e)
-	{
+	catch (e){
 		return null;
 	}
 }
 
-async function assignItemTags(items)
-{
+async function assignItemTags(items){
 	//todo check against server
 	// send list of {set, slot}. get back {set,slot,tags?}
 	//need to remap {set,slot} to nodes.
 	let response = await getTagsForItems(items);
 	for(let taggedItem of response){
 		let maybeLocalItem = items.find(x=>x.slot == taggedItem.slot && x.set == taggedItem.set);
-		if(maybeLocalItem != null)
-		{
-			maybeLocalItem.tags = taggedItem.tags;
+		if(maybeLocalItem != null){
+			maybeLocalItem.tags = document.tags.asList.filter(t=>taggedItem.tags.includes(t.name));
 		}
 	}
 }
 
-function createTagFilter()
-{
+function createTagFilter(){
 	//default filter is all on
 	const filters = parseInt(window.sessionStorage.getItem("tags"));
 	const sidebar = document.getElementsByTagName("aside")[0];
@@ -75,12 +66,10 @@ function createTagFilter()
 	tagName.className = "has-text-text";
 	tagFilter.appendChild(tagName);
 	
-	document.tags.byCategory.forEach(cat=>
-	{
+	document.tags.byCategory.forEach(cat=>{
 		let subdiv = document.createElement("div");
 		subdiv.style.margin = "0.5em"
-		for(const tag of cat)
-		{
+		for(const tag of cat){
 			let opt = document.createElement("label");
 			opt.style.display="block";
 			let chck = document.createElement("input");
@@ -110,21 +99,17 @@ let pageItems = null;
 const jail = document.createDocumentFragment();
 let nextid = 1;
 
-function makePlaceholder(id)
-{
+function makePlaceholder(id){
 	let p = document.createElement("span");
 	p.id = id;
 	return p;
 }
 
-function filterToSelected(ev)
-{
+function filterToSelected(ev){
 	let filter = parseInt(window.sessionStorage.getItem("tags"));
-	if(ev != undefined)
-	{
+	if(ev != undefined){
 		tagObject = document.tags.asList.find(x=>x.name == ev.target.value);
-		if(!ev.target.checked)
-		{
+		if(!ev.target.checked){
 			filter &= ~tagObject.id
 		}
 		else{
@@ -137,18 +122,15 @@ function filterToSelected(ev)
 	let passItems = pageItems;
 	let failItems = [];
 	document.tags.byCategory.forEach(cat=>{
-		let allowedTags = cat.filter(t=>(t.id & filter)).map(t=>t.name);
+		let allowedTags = cat.filter(t=>(t.id & filter));
 		let newPassItems = [];
 		// only filter if at least 1 category is unselected
-		if(allowedTags.length != cat.length)
-		{
+		if(allowedTags.length != cat.length){
 			//keep item if it matches any tag in allowedTags.
-			for(let item of passItems)
-			{
+			for(let item of passItems){
 				//temporary: keep items with no tags. 
 				//encourage users to tag them when they see them.
-				if(item.tags.length == 0 || item.tags?.some(t=>allowedTags.includes(t)))
-				{
+				if(item.tags.length == 0 || item.tags?.some(t=>allowedTags.includes(t))){
 					newPassItems.push(item);
 				}
 				else{
@@ -161,8 +143,7 @@ function filterToSelected(ev)
 	});
 	
 	//finally, add all succeeded items and remove all failed items
-	for(let item of passItems)
-	{		
+	for(let item of passItems){		
 		let removalNode = item.node.parentElement;
 		let placeholderId = removalNode.id+"-placeholder";
 		let placeholder = document.getElementById(placeholderId);
@@ -172,11 +153,9 @@ function filterToSelected(ev)
 		}
 	}
 	// to delete, delete the parent.
-	for(let item of failItems)
-	{		
+	for(let item of failItems){		
 		let removalNode = item.node.parentElement;
-		if(removalNode.id == null || removalNode.id == "")
-		{
+		if(removalNode.id == null || removalNode.id == ""){
 			removalNode.id = "AUTO-"+nextid;
 			nextid++;
 		}
@@ -189,8 +168,7 @@ function filterToSelected(ev)
 	updateFilterUrl(filter);
 }
 
-async function setupFilteringForPage()
-{
+async function setupFilteringForPage(){
 	const pageNodes = document.getElementsByClassName("collection");
 	pageItems = Array.from(pageNodes).map(x=>{
 		let rval = tryParseItem(x);
@@ -203,8 +181,7 @@ async function setupFilteringForPage()
 	createTagFilter();
 }
 
-function updateFilterUrl(newFilter)
-{
+function updateFilterUrl(newFilter){
 	//update all links on page.
 	window.sessionStorage.setItem("tags", newFilter);
 }
@@ -214,8 +191,7 @@ const tagUrlList = "https://primalfc.org/eorzea/tags";
 const itemUrlList = "https://primalfc.org/eorzea/bulk";
 const tagUpdateUrl = "https://primalfc.org/eorzea/gearset/";
 
-async function getTagsForItems(items)
-{
+async function getTagsForItems(items){
 	let resp = await fetch(itemUrlList, {
 		method:"POST",
 		headers: {"content-type":"application/json"},
@@ -225,12 +201,10 @@ async function getTagsForItems(items)
 	return asJson;
 }
 
-async function loadTagList()
-{
+async function loadTagList(){
 	let resp = await fetch(tagUrlList);
 	let asJson = await resp.json();
-	for(let tag of asJson)
-	{
+	for(let tag of asJson){
 		//replace linear id with flags
 		tag.id = 1<<(tag.id - 1);
 	}
@@ -241,10 +215,8 @@ async function loadTagList()
 	document.tags.byCategory = categories;
 }
 
-async function sendTagUpdate()
-{
-	if(popoverState.busy)
-	{
+async function sendTagUpdate(){
+	if(popoverState.busy){
 		throw "already sending data";
 	}
 	popoverState.busy = true;
@@ -255,20 +227,16 @@ async function sendTagUpdate()
 		remove:[]
 	};
 	
-	for(var check of popoverState.checks)
-	{
-		if(check.checked && !popoverState.startingTags.includes(check.value))
-		{
+	for(var check of popoverState.checks){
+		if(check.checked && !popoverState.startingTags.includes(check.value)){
 			body.add.push(check.value);
 		}
-		if(!check.checked && popoverState.startingTags.includes(check.value))
-		{
+		if(!check.checked && popoverState.startingTags.includes(check.value)){
 			body.remove.push(check.value);
 		}
 	}
 	
-	let resp = await fetch(tagUpdateUrl+popoverState.currentItem.set+"/"+popoverState.currentItem.slot, 
-	{
+	let resp = await fetch(tagUpdateUrl+popoverState.currentItem.set+"/"+popoverState.currentItem.slot, {
 		method:"PATCH",
 		headers: {"content-type":"application/json"},
 		body: JSON.stringify(body)
@@ -281,10 +249,8 @@ async function sendTagUpdate()
 	popoverState.busy = false;
 }
 
-function sendTagAsync()
-{
-	if(popoverState.busy)
-	{
+function sendTagAsync(){
+	if(popoverState.busy){
 		throw "already sending data";
 	}
 	sendTagUpdate();
@@ -300,8 +266,7 @@ let popoverState = {
 	busy: false
 }
 
-function createPopover()
-{
+function createPopover(){
 	let popover = document.createElement("div");
 	popover.id="tagPopover";
 	popover.popover = "auto";
@@ -310,12 +275,10 @@ function createPopover()
 	popover.innerText = "Tags";
 	popover.appendChild(itemTitle);
 
-	document.tags.byCategory.forEach(cat=>
-	{
+	document.tags.byCategory.forEach(cat=>{
 		let subdiv = document.createElement("div");
 		subdiv.style.margin = "0.5em"
-		for(const tag of cat)
-		{
+		for(const tag of cat){
 			let opt = document.createElement("label");
 			opt.style.display="block";
 			let chck = document.createElement("input");
@@ -346,18 +309,15 @@ function createPopover()
 	popoverState.element = popover;
 }
 
-function setPopoverCheckboxes(item)
-{
+function setPopoverCheckboxes(item){
 	let popover = document.getElementById("tagPopover");
 	popoverState.currentItem = item;
 	document.getElementById("popover-itemtitle").innerText = "("+item.set+"-"+item.slot+")";
 	popoverState.startingTags = [];
-	for(const check of popoverState.checks)
-	{
+	for(const check of popoverState.checks){
 		check.checked = false;
 	}
-	for(const tag of item.tags)
-	{
+	for(const tag of item.tags){
 		let maybePopCheck = document.getElementById("popover-"+tag);
 		if(maybePopCheck != null){
 			maybePopCheck.checked = true;
@@ -366,8 +326,7 @@ function setPopoverCheckboxes(item)
 	}
 }
 
-function createTagAssigner(collectionNode, parsedItem)
-{
+function createTagAssigner(collectionNode, parsedItem){
 	const insertAfter = collectionNode.querySelector(".b-tooltip.is-primary");
 	const popover = document.getElementById("tagPopover");
 	let tagPop2 = document.createElement("div");
@@ -389,8 +348,7 @@ function createTagAssigner(collectionNode, parsedItem)
 let apiKey = "";
 
 
-if(url.pathname == "/gearsets" && url.searchParams.get("piece") != null)
-{
+if(url.pathname == "/gearsets" && url.searchParams.get("piece") != null){
 	loadTagList().then(async ()=>{
 		res = await browser.storage.sync.get('apiKey');
 		apiKey = res.apiKey;
