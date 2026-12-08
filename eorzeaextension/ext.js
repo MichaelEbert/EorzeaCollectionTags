@@ -27,6 +27,11 @@ function getSlot(collectionNode){
 	return maybeSlot;
 }
 
+function getTagByName(name)
+{
+	return document.tags.asList.find(x=>x.name == name);
+}
+
 // ========Filtering=========
 
 function tryParseItem(collectionNode){
@@ -69,7 +74,7 @@ function createTagFilter(){
 	document.tags.byCategory.forEach(cat=>{
 		let subdiv = document.createElement("div");
 		subdiv.style.margin = "0.5em"
-		for(const tag of cat){
+		for(const tag of cat.items){
 			let opt = document.createElement("label");
 			opt.style.display="block";
 			let chck = document.createElement("input");
@@ -122,15 +127,18 @@ function filterToSelected(ev){
 	let passItems = pageItems;
 	let failItems = [];
 	document.tags.byCategory.forEach(cat=>{
-		let allowedTags = cat.filter(t=>(t.id & filter));
+		let allowedTags = cat.items.filter(t=>(t.id & filter));
 		let newPassItems = [];
-		// only filter if at least 1 category is unselected
-		if(allowedTags.length != cat.length){
-			//keep item if it matches any tag in allowedTags.
+		// only filter by this category if at least 1 tag in the category is unselected
+		if(allowedTags.length != cat.items.length){
+			//only remove items that have at least 1 tag in this category (so keep untagged items)
+			//AND have no tag in allowedTags.
+			//temporary: keep items with no tags. 
+			//encourage users to tag them when they see them.
 			for(let item of passItems){
-				//temporary: keep items with no tags. 
-				//encourage users to tag them when they see them.
-				if(item.tags.length == 0 || item.tags?.some(t=>allowedTags.includes(t))){
+				if(item.tags == null ||
+				   item.tags.length == 0 ||
+				   item.tags?.every(t=>(t.id & cat.mask) == 0 || (allowedTags.includes(t)))){
 					newPassItems.push(item);
 				}
 				else{
@@ -211,7 +219,12 @@ async function loadTagList(){
 	document.tags.asList = asJson;
 	
 	let categories = [];
-	asJson.forEach(x=>categories[x.category] = (categories[x.category] ?? []).concat([x]));
+	asJson.forEach(x=>{
+		let m = (categories[x.category] ?? {mask:0,items:[]});
+		m.items.push(x);
+		m.mask |= x.id;
+		categories[x.category] = m;
+		});
 	document.tags.byCategory = categories;
 }
 
@@ -243,7 +256,7 @@ async function sendTagUpdate(){
 	});
 	//update local if submission worked
 	if(resp.ok){
-		popoverState.currentItem.tags = popoverState.currentItem.tags.filter(x=>!body.remove.includes(x)).concat(body.add);
+		popoverState.currentItem.tags = popoverState.currentItem.tags.filter(x=>!body.remove.includes(x.name)).concat(body.add.map(getTagByName));
 	}
 	popoverState.element.hidePopover();
 	popoverState.busy = false;
@@ -278,7 +291,7 @@ function createPopover(){
 	document.tags.byCategory.forEach(cat=>{
 		let subdiv = document.createElement("div");
 		subdiv.style.margin = "0.5em"
-		for(const tag of cat){
+		for(const tag of cat.items){
 			let opt = document.createElement("label");
 			opt.style.display="block";
 			let chck = document.createElement("input");
@@ -318,10 +331,10 @@ function setPopoverCheckboxes(item){
 		check.checked = false;
 	}
 	for(const tag of item.tags){
-		let maybePopCheck = document.getElementById("popover-"+tag);
+		let maybePopCheck = document.getElementById("popover-"+tag.name);
 		if(maybePopCheck != null){
 			maybePopCheck.checked = true;
-			popoverState.startingTags.push(tag);
+			popoverState.startingTags.push(tag.name);
 		}
 	}
 }

@@ -29,16 +29,12 @@ namespace EorzeaTags
         private const string selectTagIdString = "SELECT id FROM tags WHERE name = ?1";
 
         private const string selectItemString = "SELECT id FROM gear WHERE gearset = ?1 AND slot = ?2";
-        private const string addItemTagString = "INSERT INTO gearTags SELECT g.id, t.id, 1.0, ?4 FROM gear AS g CROSS JOIN tags AS t WHERE g.gearset = ?1 AND g.slot = ?2 AND t.name = ?3";
+        private const string addItemTagString = "INSERT INTO gearTags SELECT g.id, t.id, 1.0, ?4 FROM gear AS g CROSS JOIN tags AS t WHERE g.gearset = ?1 AND g.slot = ?2 AND t.name = ?3 ON DUPLICATE KEY UPDATE weight = 1.0, updatedBy = ?4";
         private const string removeItemTagString = "UPDATE gearTags SET weight = 0.0, updatedBy = ?3 WHERE gearId = ?1 AND tag = ?2";
         private const string insertItemString = "INSERT INTO gear (gearset, slot) VALUES(?1,?2);";
 
         private const string addUserString = "INSERT INTO users (apiKey) VALUES ?1;";
         private const string selectUserString = "SELECT id FROM users WHERE apiKey = ?1;";
-        private const string saveMergeString = "MERGE INTO saves with(HOLDLOCK) USING (VALUES(@col1, @col2, @accesstime)) AS source(url, savedata, accessed) ON saves.url = @col1 " +
-            " WHEN MATCHED THEN UPDATE SET saveData = source.saveData, accessed = source.accessed" +
-            " WHEN NOT MATCHED THEN INSERT (url, savedata, accessed) VALUES (@col1, @col2, @accesstime);";
-
         private MySqlConnection conn;
 
 
