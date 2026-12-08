@@ -145,7 +145,9 @@ function filterToSelected(ev)
 			//keep item if it matches any tag in allowedTags.
 			for(let item of passItems)
 			{
-				if(item.tags?.some(t=>allowedTags.includes(t)))
+				//temporary: keep items with no tags. 
+				//encourage users to tag them when they see them.
+				if(item.tags.length == 0 || item.tags?.some(t=>allowedTags.includes(t)))
 				{
 					newPassItems.push(item);
 				}

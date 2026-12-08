@@ -33,6 +33,13 @@ CREATE TABLE users(
 	apiKey binary(32) NOT NULL
 );
 
+CREATE VIEW gearview AS 
+SELECT g.gearset, g.slot, t.name as tag, gt.weight, COALESCE(u.name, u.id) AS updatedBy 
+FROM gearTags AS gt
+INNER JOIN tags AS t ON gt.tag = t.id
+INNER JOIN gear AS g on gt.gearId = g.id
+INNER JOIN users AS u on gt.updatedBy = u.id;
+
 
 --create role that has access to urls and saves, and can write to ips, but not read ips. (TODO: ips table)
 CREATE ROLE eorzeaRW;

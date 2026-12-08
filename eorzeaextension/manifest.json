@@ -1,15 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Eorzea Collection Tags",
-  "version": "0.8",
+  "version": "0.9",
 
   "description": "Additional item filtering for eorzeacollection items",
+  "icons":{
+	  "32": "ect_32.png",
+	  "64": "ect_64.png",
+	  "128": "ect_128.png"
+  },
   "options_ui": {
 	  "page": "options.html"
   },
-  "icons":{
-	  "32": "ect.png"
-  },
+  
   "browser_specific_settings": {
     "gecko": {
       "id": "eorzeatags@azuriteforest.net",
