@@ -365,14 +365,23 @@ function createTagAssigner(collectionNode, parsedItem){
 
 // ======general setup=========
 
-let apiKey = "";
+//misc: collapse elements by default
+function collapseFilters(){
+	let flt = document.getElementsByClassName("collapse-trigger");
+	let toClick = Array.from(el).filter(x=>x.nextSibling.className == "collapse-content" && x.nextSibling.style?.display != "none");
+	for(const cl of toClick){
+		cl.click();
+	}
+}
 
+let apiKey = "";
 
 if(url.pathname == "/gearsets" && url.searchParams.get("piece") != null){
 	loadTagList().then(async ()=>{
 		res = await browser.storage.sync.get('apiKey');
 		apiKey = res.apiKey;
 		window.apiKey = ()=>{return apiKey};
+		collapseFilters();
 		createPopover();
 		await setupFilteringForPage();
 		filterToSelected();
