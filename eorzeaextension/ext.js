@@ -66,7 +66,7 @@ function createTagFilter(){
 	let tagFilter = document.createElement("details");
 	tagFilter.className = "field card";
 	let tagName = document.createElement("summary");
-	tagName.innerText = "Tags";
+	tagName.textContent = "Tags";
 	tagName.className = "has-text-text";
 	tagFilter.appendChild(tagName);
 	
@@ -86,7 +86,7 @@ function createTagFilter(){
 			
 			opt.appendChild(chck);
 			let lbl = document.createElement("span");
-			lbl.innerText = tag.name;
+			lbl.textContent = tag.name;
 			lbl.title = tag.desc;
 			opt.append(lbl);
 			
@@ -94,8 +94,8 @@ function createTagFilter(){
 		}
 		tagFilter.appendChild(subdiv);
 	});
-	
-	sidebar.querySelector("div.mt-4").before(tagFilter);
+	//place just before "apply filters" button
+	sidebar.getElementsByClassName("mt-4")[0].before(tagFilter);
 }
 
 let pageItems = null;
@@ -106,6 +106,7 @@ let nextid = 1;
 function makePlaceholder(id){
 	let p = document.createElement("span");
 	p.id = id;
+	p.hidden = true;
 	return p;
 }
 
@@ -291,7 +292,7 @@ function createPopover(){
 	popover.popover = "auto";
 	let itemTitle = document.createElement("span");
 	itemTitle.id = "popover-itemtitle";
-	popover.innerText = "Tags";
+	popover.textContent = "Tags";
 	popover.appendChild(itemTitle);
 
 	document.tags.byCategory.forEach(cat=>{
@@ -310,7 +311,7 @@ function createPopover(){
 			
 			opt.appendChild(chck);
 			let lbl = document.createElement("span");
-			lbl.innerText = tag.name;
+			lbl.textContent = tag.name;
 			lbl.title = tag.desc;
 			opt.append(lbl);
 			
@@ -320,7 +321,7 @@ function createPopover(){
 	});
 
 	let submitBtn = document.createElement("button");
-	submitBtn.innerText = "submit";
+	submitBtn.textContent = "submit";
 	submitBtn.onclick = sendTagAsync;
 	popover.appendChild(submitBtn);
 
@@ -331,7 +332,7 @@ function createPopover(){
 function setPopoverCheckboxes(item){
 	let popover = document.getElementById("tagPopover");
 	popoverState.currentItem = item;
-	document.getElementById("popover-itemtitle").innerText = "("+item.set+"-"+item.slot+")";
+	document.getElementById("popover-itemtitle").textContent = "("+item.set+"-"+item.slot+")";
 	popoverState.startingTags = [];
 	for(const check of popoverState.checks){
 		check.checked = false;
@@ -346,12 +347,12 @@ function setPopoverCheckboxes(item){
 }
 
 function createTagAssigner(collectionNode, parsedItem){
-	const insertAfter = collectionNode.querySelector(".b-tooltip.is-primary");
+	const insertAfter = collectionNode.getElementsByClassName("b-tooltip is-primary")[0];
 	const popover = document.getElementById("tagPopover");
 	let tagPop2 = document.createElement("div");
 	let tagPopBtn = document.createElement("button");
 	tagPopBtn.popovertarget="tagPopover";
-	tagPopBtn.innerText="tag";
+	tagPopBtn.textContent="tag";
 	tagPopBtn.className="tag is-background-dark";
 	tagPopBtn.onclick = ()=>{
 		setPopoverCheckboxes(parsedItem);
