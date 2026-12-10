@@ -18,18 +18,17 @@ let maybeSlot = url.searchParams.get("piece");
 // tags to search are "everything" by default.
 // cant change page address but we can smuggle stuff in history?
 if(window.sessionStorage.getItem("tags") == null){
-	window.sessionStorage.setItem("tags",0b1111111111111111);
+	window.sessionStorage.setItem("tags",0b11111111111111111111);
 }
 document.tags = {};
+
+function getTagByName(name){
+	return document.tags.asDict[name];
+}
 
 function getSlot(collectionNode){
 	//TODO parse per-item if page is not filtered by slot
 	return maybeSlot;
-}
-
-function getTagByName(name)
-{
-	return document.tags.asList.find(x=>x.name == name);
 }
 
 // ========Filtering=========
@@ -38,7 +37,7 @@ function tryParseItem(collectionNode){
 	try{
 		//if we fail just skip filtering it
 		const gearsetLink = collectionNode.querySelector("a.collection-image").href;
-		let parts = gearsetLink.split('/');
+		const parts = gearsetLink.split('/');
 		return new GearItem(parts[parts.length-1], getSlot(collectionNode), collectionNode);
 	}
 	catch (e){
@@ -54,7 +53,7 @@ async function assignItemTags(items){
 	for(let taggedItem of response){
 		let maybeLocalItem = items.find(x=>x.slot == taggedItem.slot && x.set == taggedItem.set);
 		if(maybeLocalItem != null){
-			maybeLocalItem.tags = document.tags.asList.filter(t=>taggedItem.tags.includes(t.name));
+			maybeLocalItem.tags = taggedItem.tags.map(x=>document.tags.asDict[x]).filter(x=>x != null);
 		}
 	}
 }
@@ -113,7 +112,7 @@ function makePlaceholder(id){
 function filterToSelected(ev){
 	let filter = parseInt(window.sessionStorage.getItem("tags"));
 	if(ev != undefined){
-		tagObject = document.tags.asList.find(x=>x.name == ev.target.value);
+		tagObject = getTagByName(ev.target.value);
 		if(!ev.target.checked){
 			filter &= ~tagObject.id
 		}
@@ -151,26 +150,32 @@ function filterToSelected(ev){
 	});
 	
 	//finally, add all succeeded items and remove all failed items
-	for(let item of passItems){		
-		let removalNode = item.node.parentElement;
-		let placeholderId = removalNode.id+"-placeholder";
-		let placeholder = document.getElementById(placeholderId);
-		if(placeholder != null){
-			placeholder.after(removalNode);
-			jail.appendChild(placeholder);
+	for(let item of passItems){
+		if(item.hidden){
+			let removalNode = item.node.parentElement;
+			let placeholderId = removalNode.id+"-placeholder";
+			let placeholder = document.getElementById(placeholderId);
+			if(placeholder != null){
+				placeholder.after(removalNode);
+				jail.appendChild(placeholder);
+			}
+			item.hidden = false;
 		}
 	}
 	// to delete, delete the parent.
-	for(let item of failItems){		
-		let removalNode = item.node.parentElement;
-		if(removalNode.id == null || removalNode.id == ""){
-			removalNode.id = "AUTO-"+nextid;
-			nextid++;
+	for(let item of failItems){
+		if(!item.hidden){
+			let removalNode = item.node.parentElement;
+			if(removalNode.id == null || removalNode.id == ""){
+				removalNode.id = "AUTO-"+nextid;
+				nextid++;
+			}
+			let placeholderId = removalNode.id+"-placeholder";
+			let placeholder = jail.getElementById(placeholderId) ?? makePlaceholder(placeholderId);
+			removalNode.after(placeholder);
+			jail.appendChild(removalNode);
+			item.hidden = true;
 		}
-		let placeholderId = removalNode.id+"-placeholder";
-		let placeholder = jail.getElementById(placeholderId) ?? makePlaceholder(placeholderId);
-		removalNode.after(placeholder);
-		jail.appendChild(removalNode);
 	}
 	//update url if search successful
 	updateFilterUrl(filter);
@@ -212,11 +217,12 @@ async function getTagsForItems(items){
 async function loadTagList(){
 	let resp = await fetch(tagUrlList);
 	let asJson = await resp.json();
+	document.tags.asDict = {};
 	for(let tag of asJson){
 		//replace linear id with flags
 		tag.id = 1<<(tag.id - 1);
+		document.tags.asDict[tag.name] = tag;
 	}
-	document.tags.asList = asJson;
 	
 	let categories = [];
 	asJson.forEach(x=>{
