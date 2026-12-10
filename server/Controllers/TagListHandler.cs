@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
@@ -15,7 +16,9 @@ namespace EorzeaTags
         {
             using(SqlManager sql = new SqlManager())
             {
-                return Ok(sql.TagSelect());
+                var result = Ok(sql.TagSelect());
+                Response.Headers["Cache-Control"] = "max-age=" + TimeSpan.FromHours(6).TotalSeconds;
+                return result;
             }
             
         }
